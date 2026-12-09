@@ -43,7 +43,7 @@ It is written in Swift with AppKit and uses only the system frameworks. Everythi
 |---|---|
 | Capture area or window | `⌘⇧2` |
 | Capture screen | `⌘⇧1` |
-| Capture all screens | `⌘⇧4` |
+| Capture all screens | `⌘⇧1` twice, quickly |
 | Repeat last area | `⌥⇧1` |
 | Capture scrolling area | `⌃⇧2` |
 | Capture text | `⌥⇧2` |
@@ -52,7 +52,7 @@ It is written in Swift with AppKit and uses only the system frameworks. Everythi
 
 You can change all of these in Settings.
 
-`⌘⇧4` is also the macOS shortcut for its own area screenshot. For Peekshot to get it, turn the macOS one off in System Settings, Keyboard, Keyboard Shortcuts, Screenshots.
+A single press of `⌘⇧1` waits 0.4 seconds before capturing, to see whether a second press follows.
 
 In the editor: `V` select, `C` crop, `A` arrow, `R` rectangle, `O` ellipse, `L` line, `P` pen, `H` highlight, `T` text, `B` blur, `N` step number. `⌘C` copies and closes, `⌘S` saves, `⌘P` pins, `⇧⌘C` copies the text in the image.
 

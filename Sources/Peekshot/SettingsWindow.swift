@@ -176,7 +176,8 @@ struct SettingsView: View {
                     shortcutRow(action)
                 }
                 HStack {
-                    Text("Click a shortcut, then press the new keys. Delete removes it, Esc cancels.")
+                    Text("Click a shortcut, then press the new keys. Delete removes it, Esc cancels. Pressing the Capture Screen shortcut twice quickly captures all screens.")
+                        .fixedSize(horizontal: false, vertical: true)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()

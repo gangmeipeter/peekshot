@@ -10,6 +10,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var lastArea: (screen: NSScreen, rect: CGRect)?
     private var repeatItem: NSMenuItem?
 
+    /// Waiting to see whether the Capture Screen shortcut is pressed a second time.
+    private var pendingScreenCapture: DispatchWorkItem?
+    /// How long a second press has to arrive to count as a double press.
+    private let doublePressWindow: TimeInterval = 0.4
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "Peekshot")
@@ -101,7 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func perform(_ action: CaptureAction) {
         switch action {
         case .area: captureArea()
-        case .screen: captureScreen()
+        case .screen: screenShortcutPressed()
         case .allScreens: captureAllScreens()
         case .repeatArea: repeatLastArea()
         case .scrolling: captureScrolling()
@@ -109,6 +114,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .color: pickColor()
         case .ruler: measure()
         }
+    }
+
+    /// One press captures the screen the mouse is on. Two quick presses capture every screen.
+    /// A single press waits a moment first, to see whether a second one follows.
+    private func screenShortcutPressed() {
+        if let pending = pendingScreenCapture {
+            pending.cancel()
+            pendingScreenCapture = nil
+            captureAllScreens()
+            return
+        }
+
+        let work = DispatchWorkItem { [weak self] in
+            self?.pendingScreenCapture = nil
+            self?.captureScreen()
+        }
+        pendingScreenCapture = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + doublePressWindow, execute: work)
     }
 
     private func selector(for action: CaptureAction) -> Selector {
