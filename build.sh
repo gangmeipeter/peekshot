@@ -1,5 +1,8 @@
 #!/bin/bash
-# Builds Peekshot.app into ./build. Pass "run" to launch it afterwards.
+# Builds Peekshot.app into ./build.
+#   ./build.sh           build only
+#   ./build.sh run       build and open it from ./build
+#   ./build.sh install   build, copy to /Applications, open it, and start it at login
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -26,6 +29,15 @@ fi
 codesign --force --sign "$IDENTITY" "$APP"
 
 echo "Built $APP"
+
+if [ "${1:-}" = "install" ]; then
+    pkill -x Peekshot 2>/dev/null || true
+    sleep 1
+    rm -rf /Applications/Peekshot.app
+    cp -R "$APP" /Applications/Peekshot.app
+    open /Applications/Peekshot.app --args --launch-at-login on
+    echo "Installed /Applications/Peekshot.app and set it to open at login"
+fi
 
 if [ "${1:-}" = "run" ]; then
     pkill -x Peekshot 2>/dev/null || true

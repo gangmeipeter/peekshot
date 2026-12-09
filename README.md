@@ -87,6 +87,12 @@ cd peekshot
 
 This builds `build/Peekshot.app` and opens it. Look for the camera icon in the menu bar.
 
+To keep it, install it instead. This copies the app to `/Applications` and sets it to open when you log in:
+
+```bash
+./build.sh install
+```
+
 The script signs the app with your Apple Development certificate if you have one, and falls back to ad-hoc signing if you don't. With ad-hoc signing, macOS asks for the Screen Recording permission again after each rebuild.
 
 ## Permissions

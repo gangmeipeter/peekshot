@@ -33,6 +33,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         openImageFromArguments()
         dumpScreensFromArguments()
 
+        // `open Peekshot.app --args --launch-at-login on` (or `off`) sets the
+        // login item without opening Settings. `./build.sh install` uses it.
+        if let index = CommandLine.arguments.firstIndex(of: "--launch-at-login"), index + 1 < CommandLine.arguments.count {
+            Settings.launchAtLogin = CommandLine.arguments[index + 1] == "on"
+            NSLog("Peekshot: launch at login is now \(Settings.launchAtLogin)")
+        }
+
         // Developer check: `Peekshot --settingstest folder` saves a picture of the settings window.
         if let index = CommandLine.arguments.firstIndex(of: "--settingstest"), index + 1 < CommandLine.arguments.count {
             let folder = URL(fileURLWithPath: CommandLine.arguments[index + 1])
