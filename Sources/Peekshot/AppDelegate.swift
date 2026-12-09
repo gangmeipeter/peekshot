@@ -32,6 +32,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         openImageFromArguments()
         dumpScreensFromArguments()
+
+        // Developer check: `Peekshot --settingstest folder` saves a picture of the settings window.
+        if let index = CommandLine.arguments.firstIndex(of: "--settingstest"), index + 1 < CommandLine.arguments.count {
+            let folder = URL(fileURLWithPath: CommandLine.arguments[index + 1])
+            SettingsWindowController.shared.show()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                SettingsWindowController.shared.saveSnapshot(to: folder.appendingPathComponent("settings.png"))
+                NSApp.terminate(nil)
+            }
+        }
     }
 
     /// Developer check: `open Peekshot.app --args --dumpscreens folder` captures

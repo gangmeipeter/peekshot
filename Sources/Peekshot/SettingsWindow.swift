@@ -247,6 +247,16 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         window?.makeKeyAndOrderFront(nil)
     }
 
+    /// Saves a picture of the settings window, for the README.
+    func saveSnapshot(to url: URL) {
+        guard let content = window?.contentView,
+              let snapshot = content.bitmapImageRepForCachingDisplay(in: content.bounds) else {
+            return
+        }
+        content.cacheDisplay(in: content.bounds, to: snapshot)
+        try? snapshot.representation(using: .png, properties: [:])?.write(to: url)
+    }
+
     func windowWillClose(_ notification: Notification) {
         model?.stopRecording()
         window = nil

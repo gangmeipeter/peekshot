@@ -78,8 +78,8 @@ enum CaptureAction: String, CaseIterable, Identifiable {
     var defaultShortcut: Shortcut? {
         switch self {
         case .area: return Shortcut(keyCode: kVK_ANSI_2, modifiers: cmdKey | shiftKey, key: "2")
-        case .screen: return Shortcut(keyCode: kVK_ANSI_1, modifiers: cmdKey, key: "1")
-        case .allScreens: return Shortcut(keyCode: kVK_ANSI_1, modifiers: cmdKey | shiftKey, key: "1")
+        case .screen: return Shortcut(keyCode: kVK_ANSI_1, modifiers: cmdKey | shiftKey, key: "1")
+        case .allScreens: return Shortcut(keyCode: kVK_ANSI_0, modifiers: cmdKey | shiftKey, key: "0")
         case .allScreensCombined: return Shortcut(keyCode: kVK_ANSI_1, modifiers: controlKey | shiftKey, key: "1")
         case .repeatArea: return Shortcut(keyCode: kVK_ANSI_1, modifiers: optionKey | shiftKey, key: "1")
         case .scrolling: return Shortcut(keyCode: kVK_ANSI_D, modifiers: cmdKey | shiftKey, key: "D")

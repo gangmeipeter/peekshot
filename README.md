@@ -6,6 +6,22 @@ Peekshot is a screenshot tool for macOS that lives in the menu bar. You capture 
 
 It is written in Swift with AppKit and uses only the system frameworks. Everything runs on your Mac and nothing is uploaded.
 
+## Screenshots
+
+The editor, with a few marks on a sample page:
+
+![The Peekshot editor with an arrow, a box, a highlight, step numbers and a blurred token](docs/screenshots/editor.png)
+
+The same picture exported with a backdrop:
+
+![A marked-up screenshot framed by a blue gradient backdrop](docs/screenshots/backdrop.png)
+
+The ruler, measuring one bar of the chart:
+
+![The ruler showing 36 by 240 points across a chart bar](docs/screenshots/ruler.png)
+
+These are made from a made-up report page drawn by `scripts/make-sample.swift`.
+
 ## What it does
 
 ### Capture
@@ -43,8 +59,8 @@ It is written in Swift with AppKit and uses only the system frameworks. Everythi
 | Action | Shortcut |
 |---|---|
 | Capture area or window | `⌘⇧2` |
-| Capture the screen the pointer is on | `⌘1` |
-| Capture all screens | `⌘⇧1` |
+| Capture the screen the pointer is on | `⌘⇧1` |
+| Capture all screens | `⌘⇧0` |
 | Capture all screens as one image | `⌃⇧1` |
 | Repeat last area | `⌥⇧1` |
 | Capture scrolling area | `⌘⇧D` |
@@ -53,8 +69,6 @@ It is written in Swift with AppKit and uses only the system frameworks. Everythi
 | Measure | `⌥⇧4` |
 
 You can change all of these in Settings.
-
-`⌘1` is taken from every other app while Peekshot runs. Browsers use it for the first tab, for example. Pick a different shortcut in Settings if that gets in your way.
 
 In the editor: `V` select, `C` crop, `A` arrow, `R` rectangle, `O` ellipse, `L` line, `P` pen, `H` highlight, `T` text, `B` blur, `N` step number. `⌘C` copies and closes, `⌘S` saves, `⌘P` pins, `⇧⌘C` copies the text in the image.
 

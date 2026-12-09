@@ -4,6 +4,10 @@ import AppKit
 /// a snapshot of the editor window. Run with `--open image --selftest folder`.
 enum SelfTest {
     static func run(editor: EditorWindowController, outputFolder: String) {
+        if CommandLine.arguments.contains("--demo") {
+            runDemo(editor: editor, outputFolder: outputFolder)
+            return
+        }
         let canvas = editor.canvas
         let size = canvas.imageSize
         let red = canvas.state.color
@@ -214,5 +218,57 @@ enum SelfTest {
         var right = 0
         while right < buffer.width && isBlackColumn(buffer.width - 1 - right) { right += 1 }
         return "top \(top) bottom \(bottom) left \(left) right \(right)"
+    }
+
+    /// Marks up the sample report from `scripts/make-sample.swift` and saves
+    /// the pictures the README shows. Add `--backdrop` for the backdrop version.
+    static func runDemo(editor: EditorWindowController, outputFolder: String) {
+        let canvas = editor.canvas
+        let red = NSColor(srgbRed: 1.0, green: 0.23, blue: 0.19, alpha: 1)
+        let yellow = NSColor(srgbRed: 1.0, green: 0.8, blue: 0.0, alpha: 1)
+        let blue = NSColor(srgbRed: 0.0, green: 0.48, blue: 1.0, alpha: 1)
+
+        func make(_ tool: Tool, _ color: NSColor, _ width: CGFloat, _ points: [CGPoint]) -> Annotation {
+            let annotation = Annotation(tool: tool, color: color, lineWidth: width, start: points[0])
+            annotation.points = points
+            return annotation
+        }
+
+        canvas.add(make(.highlight, yellow, 4, [CGPoint(x: 56, y: 148), CGPoint(x: 368, y: 174)]))
+        canvas.add(make(.blur, red, 4, [CGPoint(x: 174, y: 264), CGPoint(x: 372, y: 294)]))
+        canvas.add(make(.ellipse, red, 4, [CGPoint(x: 44, y: 328), CGPoint(x: 262, y: 380)]))
+        canvas.add(make(.rectangle, red, 4, [CGPoint(x: 742, y: 150), CGPoint(x: 796, y: 406)]))
+        canvas.add(make(.arrow, red, 4, [CGPoint(x: 640, y: 112), CGPoint(x: 736, y: 160)]))
+
+        let label = make(.text, red, 4, [CGPoint(x: 548, y: 78)])
+        label.text = "Best month"
+        canvas.add(label)
+
+        let first = make(.counter, blue, 4, [CGPoint(x: 34, y: 160)])
+        first.number = 1
+        canvas.add(first)
+        let second = make(.counter, blue, 4, [CGPoint(x: 34, y: 190)])
+        second.number = 2
+        canvas.add(second)
+
+        if CommandLine.arguments.contains("--backdrop") {
+            canvas.state.backdropIndex = 1
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            let folder = URL(fileURLWithPath: outputFolder)
+            canvas.display()
+
+            if let bitmap = canvas.renderedBitmap(), let data = bitmap.representation(using: .png, properties: [:]) {
+                try? data.write(to: folder.appendingPathComponent("demo-export.png"))
+            }
+            if let content = editor.window.contentView, let snapshot = content.bitmapImageRepForCachingDisplay(in: content.bounds) {
+                content.cacheDisplay(in: content.bounds, to: snapshot)
+                if let data = snapshot.representation(using: .png, properties: [:]) {
+                    try? data.write(to: folder.appendingPathComponent("demo-window.png"))
+                }
+            }
+            NSApp.terminate(nil)
+        }
     }
 }
