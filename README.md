@@ -42,8 +42,8 @@ It is written in Swift with AppKit and uses only the system frameworks. Everythi
 | Action | Shortcut |
 |---|---|
 | Capture area or window | `⌘⇧2` |
-| Capture screen | `⌘⇧1` |
-| Capture all screens | `⌘⇧1` twice, quickly |
+| Capture the screen the pointer is on | `⌘1` |
+| Capture all screens | `⌘⇧1` |
 | Repeat last area | `⌥⇧1` |
 | Capture scrolling area | `⌃⇧2` |
 | Capture text | `⌥⇧2` |
@@ -52,7 +52,7 @@ It is written in Swift with AppKit and uses only the system frameworks. Everythi
 
 You can change all of these in Settings.
 
-A single press of `⌘⇧1` waits 0.4 seconds before capturing, to see whether a second press follows.
+`⌘1` is taken from every other app while Peekshot runs. Browsers use it for the first tab, for example. Pick a different shortcut in Settings if that gets in your way.
 
 In the editor: `V` select, `C` crop, `A` arrow, `R` rectangle, `O` ellipse, `L` line, `P` pen, `H` highlight, `T` text, `B` blur, `N` step number. `⌘C` copies and closes, `⌘S` saves, `⌘P` pins, `⇧⌘C` copies the text in the image.
 

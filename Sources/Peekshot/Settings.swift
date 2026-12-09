@@ -73,12 +73,11 @@ enum CaptureAction: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Capture All Screens has none: it is reached by pressing Capture Screen twice.
     var defaultShortcut: Shortcut? {
         switch self {
         case .area: return Shortcut(keyCode: kVK_ANSI_2, modifiers: cmdKey | shiftKey, key: "2")
-        case .screen: return Shortcut(keyCode: kVK_ANSI_1, modifiers: cmdKey | shiftKey, key: "1")
-        case .allScreens: return nil
+        case .screen: return Shortcut(keyCode: kVK_ANSI_1, modifiers: cmdKey, key: "1")
+        case .allScreens: return Shortcut(keyCode: kVK_ANSI_1, modifiers: cmdKey | shiftKey, key: "1")
         case .repeatArea: return Shortcut(keyCode: kVK_ANSI_1, modifiers: optionKey | shiftKey, key: "1")
         case .scrolling: return Shortcut(keyCode: kVK_ANSI_2, modifiers: controlKey | shiftKey, key: "2")
         case .text: return Shortcut(keyCode: kVK_ANSI_2, modifiers: optionKey | shiftKey, key: "2")
