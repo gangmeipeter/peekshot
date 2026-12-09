@@ -340,6 +340,57 @@ enum Output {
         return files
     }
 
+    /// Joins several screens into one picture, placed the way the displays are
+    /// arranged. Uses the sharpest screen's pixel density, so nothing loses detail.
+    /// Where displays differ in height, the leftover corner stays transparent.
+    static func combine(_ screens: [(screen: NSScreen, capture: Capture)]) -> Capture? {
+        guard let first = screens.first else { return nil }
+        if screens.count == 1 {
+            return first.capture
+        }
+
+        var bounds = first.screen.frame
+        var scale = first.capture.scale
+        for entry in screens {
+            bounds = bounds.union(entry.screen.frame)
+            scale = max(scale, entry.capture.scale)
+        }
+
+        let width = Int((bounds.width * scale).rounded())
+        let height = Int((bounds.height * scale).rounded())
+        let colorSpace = first.capture.image.colorSpace ?? CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+
+        var context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: colorSpace, bitmapInfo: bitmapInfo
+        )
+        if context == nil {
+            // Some screen color spaces cannot back a bitmap; fall back to plain RGB.
+            context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: bitmapInfo
+            )
+        }
+        guard let canvas = context else { return nil }
+        canvas.interpolationQuality = .high
+
+        // Screen frames and Core Graphics both count from the bottom-left.
+        for entry in screens {
+            let frame = entry.screen.frame
+            let target = CGRect(
+                x: (frame.minX - bounds.minX) * scale,
+                y: (frame.minY - bounds.minY) * scale,
+                width: frame.width * scale,
+                height: frame.height * scale
+            )
+            canvas.draw(entry.capture.image, in: target)
+        }
+
+        guard let image = canvas.makeImage() else { return nil }
+        return Capture(image: image, scale: scale)
+    }
+
     /// Puts several image files on the clipboard as separate items.
     /// Each item carries the file and the PNG data, so apps that paste files
     /// get every image and apps that only read image data still get the first.

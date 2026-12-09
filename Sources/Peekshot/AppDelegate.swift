@@ -61,6 +61,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     report += "  failed: \(error)\n"
                 }
             }
+            let all = await self.captureEveryScreen()
+            if let combined = Output.combine(all) {
+                report += "combined \(combined.image.width)x\(combined.image.height) scale \(combined.scale)\n"
+                let rep = NSBitmapImageRep(cgImage: combined.image)
+                try? rep.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("screens-combined.png"))
+            }
             try? report.write(to: folder.appendingPathComponent("screens-report.txt"), atomically: true, encoding: .utf8)
             NSApp.terminate(nil)
         }
@@ -103,6 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .area: captureArea()
         case .screen: captureScreen()
         case .allScreens: captureAllScreens()
+        case .allScreensCombined: captureAllScreensCombined()
         case .repeatArea: repeatLastArea()
         case .scrolling: captureScrolling()
         case .text: captureText()
@@ -116,6 +123,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .area: return #selector(captureArea)
         case .screen: return #selector(captureScreen)
         case .allScreens: return #selector(captureAllScreens)
+        case .allScreensCombined: return #selector(captureAllScreensCombined)
         case .repeatArea: return #selector(repeatLastArea)
         case .scrolling: return #selector(captureScrolling)
         case .text: return #selector(captureText)
@@ -144,6 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(menuItem(for: .area))
         menu.addItem(menuItem(for: .screen))
         menu.addItem(menuItem(for: .allScreens))
+        menu.addItem(menuItem(for: .allScreensCombined))
 
         let delayedItem = NSMenuItem(title: "Capture Screen in 3 Seconds", action: #selector(captureScreenDelayed), keyEquivalent: "")
         delayedItem.target = self
@@ -202,13 +211,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Captures every connected display and puts them all on the clipboard,
-    /// so one paste drops in one image per screen. No editor opens.
-    @objc func captureAllScreens() {
-        guard checkPermission() else { return }
-        if isBusy { return }
-
-        // Main screen first, then the rest from left to right.
+    /// Captures every connected display. The main screen comes first, then the
+    /// rest from left to right.
+    @MainActor
+    private func captureEveryScreen() async -> [(screen: NSScreen, capture: Capture)] {
         var screens = NSScreen.screens
         let main = screens.isEmpty ? nil : screens.removeFirst()
         screens.sort { $0.frame.minX < $1.frame.minX }
@@ -216,21 +222,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             screens.insert(main, at: 0)
         }
 
-        Task { @MainActor in
-            var captures: [Capture] = []
-            for screen in screens {
-                do {
-                    captures.append(try await ScreenCapturer.capture(screen: screen))
-                } catch {
-                    NSLog("Peekshot: capture failed for a screen: \(error)")
-                }
+        var results: [(screen: NSScreen, capture: Capture)] = []
+        for screen in screens {
+            do {
+                let capture = try await ScreenCapturer.capture(screen: screen)
+                results.append((screen, capture))
+            } catch {
+                NSLog("Peekshot: capture failed for a screen: \(error)")
             }
-            if captures.isEmpty {
+        }
+        return results
+    }
+
+    /// Captures every display and puts them all on the clipboard, so one paste
+    /// drops in one image per screen. No editor opens.
+    @objc func captureAllScreens() {
+        guard checkPermission() else { return }
+        if isBusy { return }
+
+        Task { @MainActor in
+            let results = await self.captureEveryScreen()
+            if results.isEmpty {
                 Toast.show("Could not capture the screens")
                 return
             }
 
-            let files = Output.writeScreenFiles(captures)
+            let files = Output.writeScreenFiles(results.map { $0.capture })
             if files.isEmpty {
                 Toast.show("Could not save the screenshots")
                 return
@@ -242,6 +259,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else {
                 Toast.show("Copied \(files.count) screens as \(files.count) images")
             }
+        }
+    }
+
+    /// Captures every display and joins them into one picture, laid out the way
+    /// the displays are arranged. Opens in the editor.
+    @objc func captureAllScreensCombined() {
+        guard checkPermission() else { return }
+        if isBusy { return }
+
+        Task { @MainActor in
+            let results = await self.captureEveryScreen()
+            guard let combined = Output.combine(results) else {
+                Toast.show("Could not capture the screens")
+                return
+            }
+            EditorWindowController.open(with: combined)
         }
     }
 
