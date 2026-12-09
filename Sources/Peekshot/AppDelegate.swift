@@ -69,6 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switch action {
         case .area: captureArea()
         case .screen: captureScreen()
+        case .allScreens: captureAllScreens()
         case .repeatArea: repeatLastArea()
         case .scrolling: captureScrolling()
         case .text: captureText()
@@ -81,6 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switch action {
         case .area: return #selector(captureArea)
         case .screen: return #selector(captureScreen)
+        case .allScreens: return #selector(captureAllScreens)
         case .repeatArea: return #selector(repeatLastArea)
         case .scrolling: return #selector(captureScrolling)
         case .text: return #selector(captureText)
@@ -108,6 +110,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(menuItem(for: .area))
         menu.addItem(menuItem(for: .screen))
+        menu.addItem(menuItem(for: .allScreens))
 
         let delayedItem = NSMenuItem(title: "Capture Screen in 3 Seconds", action: #selector(captureScreenDelayed), keyEquivalent: "")
         delayedItem.target = self
@@ -163,6 +166,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.lastArea = (result.screen, result.rect)
             self?.repeatItem?.isEnabled = true
             EditorWindowController.open(with: result.capture)
+        }
+    }
+
+    /// Captures every connected display and puts them all on the clipboard,
+    /// so one paste drops in one image per screen. No editor opens.
+    @objc func captureAllScreens() {
+        guard checkPermission() else { return }
+        if isBusy { return }
+
+        // Main screen first, then the rest from left to right.
+        var screens = NSScreen.screens
+        let main = screens.isEmpty ? nil : screens.removeFirst()
+        screens.sort { $0.frame.minX < $1.frame.minX }
+        if let main = main {
+            screens.insert(main, at: 0)
+        }
+
+        Task { @MainActor in
+            var captures: [Capture] = []
+            for screen in screens {
+                do {
+                    captures.append(try await ScreenCapturer.capture(screen: screen))
+                } catch {
+                    NSLog("Peekshot: capture failed for a screen: \(error)")
+                }
+            }
+            if captures.isEmpty {
+                Toast.show("Could not capture the screens")
+                return
+            }
+
+            let files = Output.writeScreenFiles(captures)
+            if files.isEmpty {
+                Toast.show("Could not save the screenshots")
+                return
+            }
+            Output.copyFiles(files)
+
+            if files.count == 1 {
+                Toast.show("Copied 1 screen")
+            } else {
+                Toast.show("Copied \(files.count) screens as \(files.count) images")
+            }
         }
     }
 

@@ -42,7 +42,7 @@ struct Shortcut: Equatable {
 
 /// Everything that can have a global shortcut.
 enum CaptureAction: String, CaseIterable, Identifiable {
-    case area, screen, repeatArea, scrolling, text, color, ruler
+    case area, screen, allScreens, repeatArea, scrolling, text, color, ruler
 
     var id: String { return rawValue }
 
@@ -50,6 +50,7 @@ enum CaptureAction: String, CaseIterable, Identifiable {
         switch self {
         case .area: return "Capture Area"
         case .screen: return "Capture Screen"
+        case .allScreens: return "Capture All Screens"
         case .repeatArea: return "Repeat Last Area"
         case .scrolling: return "Capture Scrolling Area"
         case .text: return "Capture Text"
@@ -68,6 +69,7 @@ enum CaptureAction: String, CaseIterable, Identifiable {
         case .color: return 5
         case .ruler: return 6
         case .repeatArea: return 7
+        case .allScreens: return 8
         }
     }
 
@@ -75,6 +77,7 @@ enum CaptureAction: String, CaseIterable, Identifiable {
         switch self {
         case .area: return Shortcut(keyCode: kVK_ANSI_2, modifiers: cmdKey | shiftKey, key: "2")
         case .screen: return Shortcut(keyCode: kVK_ANSI_1, modifiers: cmdKey | shiftKey, key: "1")
+        case .allScreens: return Shortcut(keyCode: kVK_ANSI_1, modifiers: controlKey | shiftKey, key: "1")
         case .repeatArea: return Shortcut(keyCode: kVK_ANSI_1, modifiers: optionKey | shiftKey, key: "1")
         case .scrolling: return Shortcut(keyCode: kVK_ANSI_2, modifiers: controlKey | shiftKey, key: "2")
         case .text: return Shortcut(keyCode: kVK_ANSI_2, modifiers: optionKey | shiftKey, key: "2")

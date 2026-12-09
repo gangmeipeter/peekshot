@@ -56,6 +56,29 @@ if let index = CommandLine.arguments.firstIndex(of: "--inspecttest"), index + 4 
     exit(0)
 }
 
+// Developer check: `Peekshot --cliptest a.png b.png` runs the multi-screen
+// clipboard path on two images, using a private clipboard so yours is untouched.
+if let index = CommandLine.arguments.firstIndex(of: "--cliptest"), index + 2 < CommandLine.arguments.count {
+    var captures: [Capture] = []
+    for path in [CommandLine.arguments[index + 1], CommandLine.arguments[index + 2]] {
+        if let image = NSImage(contentsOfFile: path)?.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+            captures.append(Capture(image: image, scale: 2))
+        }
+    }
+    let files = Output.writeScreenFiles(captures)
+    let testBoard = NSPasteboard(name: NSPasteboard.Name("peekshot-test"))
+    Output.copyFiles(files, to: testBoard)
+
+    print("files written: \(files.count)")
+    for item in testBoard.pasteboardItems ?? [] {
+        let name = URL(string: item.string(forType: .fileURL) ?? "")?.lastPathComponent ?? "?"
+        let bytes = item.data(forType: .png)?.count ?? 0
+        print("  item: \(name), png \(bytes) bytes, exists \(FileManager.default.fileExists(atPath: URL(string: item.string(forType: .fileURL) ?? "")?.path ?? ""))")
+    }
+    testBoard.releaseGlobally()
+    exit(0)
+}
+
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate

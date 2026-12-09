@@ -289,6 +289,70 @@ enum Output {
         pasteboard.writeObjects([image])
     }
 
+    /// Where multi-screen captures are kept so they can be pasted as files.
+    private static var screenFilesFolder: URL {
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+        let base = caches ?? URL(fileURLWithPath: NSTemporaryDirectory())
+        return base.appendingPathComponent("Peekshot/Screens", isDirectory: true)
+    }
+
+    /// Writes one PNG per screen and returns the files in the same order.
+    /// They go to the auto-save folder when that setting is on. Otherwise they
+    /// go to a cache folder that is emptied on the next multi-screen capture.
+    static func writeScreenFiles(_ captures: [Capture]) -> [URL] {
+        let fileManager = FileManager.default
+        var folder = screenFilesFolder
+
+        if Settings.autoSaveEnabled {
+            folder = Settings.autoSaveFolder
+        } else {
+            try? fileManager.removeItem(at: folder)
+        }
+        do {
+            try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            NSLog("Peekshot: could not create \(folder.path): \(error)")
+            return []
+        }
+
+        let baseName = defaultFileName().replacingOccurrences(of: ".png", with: "")
+        var files: [URL] = []
+
+        for index in 0..<captures.count {
+            let capture = captures[index]
+            let rep = NSBitmapImageRep(cgImage: capture.image)
+            // Keeps the image at its on-screen size when pasted on a Retina display.
+            rep.size = capture.pointSize
+            guard let data = rep.representation(using: .png, properties: [:]) else { continue }
+
+            let url = folder.appendingPathComponent("\(baseName) Screen \(index + 1).png")
+            do {
+                try data.write(to: url)
+                files.append(url)
+            } catch {
+                NSLog("Peekshot: could not write \(url.path): \(error)")
+            }
+        }
+        return files
+    }
+
+    /// Puts several image files on the clipboard as separate items.
+    /// Each item carries the file and the PNG data, so apps that paste files
+    /// get every image and apps that only read image data still get the first.
+    static func copyFiles(_ files: [URL], to pasteboard: NSPasteboard = .general) {
+        var items: [NSPasteboardItem] = []
+        for file in files {
+            let item = NSPasteboardItem()
+            item.setString(file.absoluteString, forType: .fileURL)
+            if let data = try? Data(contentsOf: file) {
+                item.setData(data, forType: .png)
+            }
+            items.append(item)
+        }
+        pasteboard.clearContents()
+        pasteboard.writeObjects(items)
+    }
+
     static func defaultFileName() -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"

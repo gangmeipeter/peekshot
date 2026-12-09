@@ -12,6 +12,7 @@ It is written in Swift with AppKit and uses only the system frameworks. Everythi
 
 - An area you drag out, or a single window you click
 - The whole screen, right away or after a 3 second countdown
+- Every connected display at once. One paste gives you one image per screen.
 - The same area as last time, without dragging again
 - A scrolling area, stitched into one tall image. Scroll by hand or let Peekshot scroll for you.
 
@@ -41,6 +42,7 @@ It is written in Swift with AppKit and uses only the system frameworks. Everythi
 |---|---|
 | Capture area or window | `⌘⇧2` |
 | Capture screen | `⌘⇧1` |
+| Capture all screens | `⌃⇧1` |
 | Repeat last area | `⌥⇧1` |
 | Capture scrolling area | `⌃⇧2` |
 | Capture text | `⌥⇧2` |
