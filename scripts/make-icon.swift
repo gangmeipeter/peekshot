@@ -1,5 +1,5 @@
 // Draws the Peekshot app icon.
-// Usage: swift scripts/make-icon.swift <variant: a|b|c> <output.png>
+// Usage: swift scripts/make-icon.swift <variant: a|b|c|1|2|3|4|5> <output.png>
 import AppKit
 
 let size: CGFloat = 1024
@@ -119,6 +119,149 @@ case "c":
     context.fillEllipse(in: CGRect(x: 432, y: 432, width: 160, height: 160))
     context.setFillColor(color(0xFF3D77))
     context.fillEllipse(in: CGRect(x: 472, y: 472, width: 80, height: 80))
+
+case "1":
+    // Teal plate with a camera aperture.
+    fillPlate(top: 0x21D4B4, bottom: 0x0B6E8E)
+    let center = CGPoint(x: 512, y: 512)
+    let outerRadius: CGFloat = 238
+    let innerRadius: CGFloat = 96
+    context.setFillColor(color(0xFFFFFF))
+    context.fillEllipse(in: CGRect(x: center.x - outerRadius, y: center.y - outerRadius, width: outerRadius * 2, height: outerRadius * 2))
+
+    // Six blade edges, each running from a corner of the opening out to the rim.
+    var corners: [CGPoint] = []
+    for index in 0..<6 {
+        let angle = CGFloat(index) * .pi / 3 + .pi / 6
+        corners.append(CGPoint(x: center.x + cos(angle) * innerRadius, y: center.y + sin(angle) * innerRadius))
+    }
+    // Keep the blade edges inside the white disc.
+    context.saveGState()
+    context.addEllipse(in: CGRect(x: center.x - outerRadius, y: center.y - outerRadius, width: outerRadius * 2, height: outerRadius * 2))
+    context.clip()
+    context.setStrokeColor(color(0x0B6E8E))
+    context.setLineWidth(18)
+    context.setLineCap(.round)
+    for index in 0..<6 {
+        let from = corners[(index + 1) % 6]
+        let through = corners[index]
+        let dx = through.x - from.x
+        let dy = through.y - from.y
+        let length = sqrt(dx * dx + dy * dy)
+        context.move(to: through)
+        context.addLine(to: CGPoint(x: through.x + dx / length * 190, y: through.y + dy / length * 190))
+    }
+    context.strokePath()
+    context.restoreGState()
+    context.move(to: corners[0])
+    for index in 1..<6 {
+        context.addLine(to: corners[index])
+    }
+    context.closePath()
+    context.setFillColor(color(0x0A4F68))
+    context.fillPath()
+
+case "2":
+    // Indigo plate with a dashed selection box and a drag handle.
+    fillPlate(top: 0x7C5CFF, bottom: 0x2A1E8F)
+    let box = CGRect(x: 280, y: 330, width: 420, height: 380)
+    context.setFillColor(color(0xFFFFFF, alpha: 0.16))
+    context.fill(box)
+    context.setStrokeColor(color(0xFFFFFF))
+    context.setLineWidth(30)
+    context.setLineCap(.round)
+    context.setLineDash(phase: 0, lengths: [58, 62])
+    context.stroke(box)
+    context.setLineDash(phase: 0, lengths: [])
+
+    // Crosshair at the corner being dragged.
+    let corner = CGPoint(x: box.maxX, y: box.minY)
+    context.setStrokeColor(color(0xFFD60A))
+    context.setLineWidth(30)
+    context.move(to: CGPoint(x: corner.x - 80, y: corner.y))
+    context.addLine(to: CGPoint(x: corner.x + 80, y: corner.y))
+    context.move(to: CGPoint(x: corner.x, y: corner.y - 80))
+    context.addLine(to: CGPoint(x: corner.x, y: corner.y + 80))
+    context.strokePath()
+
+case "3":
+    // Orange plate with a bold P inside two viewfinder corners.
+    fillPlate(top: 0xFFB23E, bottom: 0xF2542D)
+    let graphics = NSGraphicsContext(cgContext: context, flipped: false)
+    NSGraphicsContext.current = graphics
+    var font = NSFont.systemFont(ofSize: 470, weight: .black)
+    if let rounded = font.fontDescriptor.withDesign(.rounded) {
+        font = NSFont(descriptor: rounded, size: 470) ?? font
+    }
+    let letter = NSAttributedString(string: "P", attributes: [.font: font, .foregroundColor: NSColor.white])
+    let letterSize = letter.size()
+    letter.draw(at: NSPoint(x: 512 - letterSize.width / 2 + 14, y: 512 - letterSize.height / 2))
+
+    context.setStrokeColor(color(0xFFFFFF, alpha: 0.9))
+    context.setLineWidth(34)
+    context.setLineCap(.round)
+    context.setLineJoin(.round)
+    context.move(to: CGPoint(x: 250, y: 660))
+    context.addLine(to: CGPoint(x: 250, y: 774))
+    context.addLine(to: CGPoint(x: 364, y: 774))
+    context.move(to: CGPoint(x: 774, y: 364))
+    context.addLine(to: CGPoint(x: 774, y: 250))
+    context.addLine(to: CGPoint(x: 660, y: 250))
+    context.strokePath()
+
+case "4":
+    // Pink plate with two stacked screenshots, the front one marked up.
+    fillPlate(top: 0xFF6FB5, bottom: 0x8A3FFC)
+    let back = CGPath(roundedRect: CGRect(x: 330, y: 400, width: 420, height: 320), cornerWidth: 40, cornerHeight: 40, transform: nil)
+    context.addPath(back)
+    context.setFillColor(color(0xFFFFFF, alpha: 0.45))
+    context.fillPath()
+
+    context.saveGState()
+    context.setShadow(offset: CGSize(width: 0, height: -10), blur: 24, color: color(0x000000, alpha: 0.28))
+    let front = CGPath(roundedRect: CGRect(x: 260, y: 300, width: 440, height: 330), cornerWidth: 40, cornerHeight: 40, transform: nil)
+    context.addPath(front)
+    context.setFillColor(color(0xFFFFFF))
+    context.fillPath()
+    context.restoreGState()
+
+    // Two lines of "text", one highlighted, and an arrow pointing at it.
+    context.setLineCap(.round)
+    context.setStrokeColor(color(0xFFD60A))
+    context.setLineWidth(46)
+    context.move(to: CGPoint(x: 320, y: 540))
+    context.addLine(to: CGPoint(x: 520, y: 540))
+    context.strokePath()
+    context.setStrokeColor(color(0xD6D9E0))
+    context.setLineWidth(30)
+    context.move(to: CGPoint(x: 320, y: 440))
+    context.addLine(to: CGPoint(x: 460, y: 440))
+    context.move(to: CGPoint(x: 320, y: 370))
+    context.addLine(to: CGPoint(x: 410, y: 370))
+    context.strokePath()
+    drawArrow(from: CGPoint(x: 650, y: 350), to: CGPoint(x: 560, y: 480), width: 30, fill: color(0xFF3B30))
+
+case "5":
+    // Cream plate with an eye peeking over a dark ledge.
+    fillPlate(top: 0xFFF6E5, bottom: 0xF3DDB8)
+    context.saveGState()
+    context.addPath(platePath)
+    context.clip()
+
+    // The eye sits half hidden behind the ledge.
+    let eyeCenter = CGPoint(x: 512, y: 470)
+    context.setFillColor(color(0x1C1E26))
+    context.fillEllipse(in: CGRect(x: eyeCenter.x - 210, y: eyeCenter.y - 210, width: 420, height: 420))
+    context.setFillColor(color(0xFFFFFF))
+    context.fillEllipse(in: CGRect(x: eyeCenter.x - 150, y: eyeCenter.y - 150, width: 300, height: 300))
+    context.setFillColor(color(0xFF5A36))
+    context.fillEllipse(in: CGRect(x: eyeCenter.x - 86, y: eyeCenter.y - 40, width: 172, height: 172))
+    context.setFillColor(color(0x1C1E26))
+    context.fillEllipse(in: CGRect(x: eyeCenter.x - 40, y: eyeCenter.y + 6, width: 80, height: 80))
+
+    context.setFillColor(color(0x1C1E26))
+    context.fill(CGRect(x: 100, y: 100, width: 824, height: 370))
+    context.restoreGState()
 
 default:
     // Blue plate, viewfinder, and a yellow annotation arrow.

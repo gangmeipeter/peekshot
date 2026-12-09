@@ -19,6 +19,7 @@ It is written in Swift with AppKit and uses only the system frameworks. Everythi
 ### Annotate
 
 - Arrow, rectangle, ellipse, line, pen, highlighter, text, pixelate, step numbers
+- Crop the picture before you copy it
 - Select a mark to move it, resize it, nudge it with the arrow keys, or delete it
 - Double-click a text to change it
 - Add a gradient backdrop with padding, rounded corners and a shadow
@@ -53,7 +54,7 @@ You can change all of these in Settings.
 
 `⌘⇧4` is also the macOS shortcut for its own area screenshot. For Peekshot to get it, turn the macOS one off in System Settings, Keyboard, Keyboard Shortcuts, Screenshots.
 
-In the editor: `V` select, `A` arrow, `R` rectangle, `O` ellipse, `L` line, `P` pen, `H` highlight, `T` text, `B` blur, `N` step number. `⌘C` copies and closes, `⌘S` saves, `⌘P` pins, `⇧⌘C` copies the text in the image.
+In the editor: `V` select, `C` crop, `A` arrow, `R` rectangle, `O` ellipse, `L` line, `P` pen, `H` highlight, `T` text, `B` blur, `N` step number. `⌘C` copies and closes, `⌘S` saves, `⌘P` pins, `⇧⌘C` copies the text in the image.
 
 ## Requirements
 

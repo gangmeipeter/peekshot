@@ -50,15 +50,27 @@ final class EditorState: ObservableObject {
 ///
 /// Annotation points are always measured from the screenshot's top-left
 /// corner, so they stay put when a backdrop adds space around it.
-final class CanvasView: NSView, NSTextFieldDelegate {
+/// The picture and its marks at one moment, kept for undo.
+struct EditorSnapshot {
     let capture: Capture
+    let annotations: [Annotation]
+}
+
+final class CanvasView: NSView, NSTextFieldDelegate {
+    private(set) var capture: Capture
     let state: EditorState
-    private let baseImage: NSImage
+    private var baseImage: NSImage
+
+    /// Called when a crop (or undoing one) changes the picture's size.
+    var onSizeChanged: (() -> Void)?
+    /// The area being dragged out with the crop tool, in image points.
+    private var cropStart: CGPoint?
+    private var cropRect: CGRect?
     private var pixelatedImage: NSImage?
 
     private var annotations: [Annotation] = []
-    private var undoStack: [[Annotation]] = []
-    private var redoStack: [[Annotation]] = []
+    private var undoStack: [EditorSnapshot] = []
+    private var redoStack: [EditorSnapshot] = []
     private var current: Annotation?
 
     private var selected: Annotation?
@@ -120,6 +132,8 @@ final class CanvasView: NSView, NSTextFieldDelegate {
                 if tool != .select {
                     self.selected = nil
                 }
+                self.cropRect = nil
+                self.cropStart = nil
                 self.window?.invalidateCursorRects(for: self)
                 self.needsDisplay = true
             }
@@ -197,12 +211,19 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         if needsPixelated && pixelatedImage == nil {
             pixelatedImage = makePixelatedImage()
         }
+        // Marks stop at the picture's edge, which matters after a crop.
+        context.saveGState()
+        context.clip(to: imageRect)
         for annotation in all {
             annotation.draw(pixelated: pixelatedImage, canvasSize: imageSize)
         }
+        context.restoreGState()
 
         if !forExport, let selected = selected {
             drawSelectionBox(around: selected)
+        }
+        if !forExport, let cropRect = cropRect {
+            drawCropPreview(cropRect, imageRect: imageRect)
         }
         context.restoreGState()
     }
@@ -216,6 +237,74 @@ final class CanvasView: NSView, NSTextFieldDelegate {
             respectFlipped: true,
             hints: [.interpolation: NSImageInterpolation.high.rawValue]
         )
+    }
+
+    /// Dims everything outside the area that will be kept.
+    private func drawCropPreview(_ rect: CGRect, imageRect: NSRect) {
+        let outside = NSBezierPath(rect: imageRect)
+        outside.append(NSBezierPath(rect: rect))
+        outside.windingRule = .evenOdd
+        NSColor.black.withAlphaComponent(0.55).setFill()
+        outside.fill()
+
+        let border = NSBezierPath(rect: rect)
+        border.lineWidth = 1.5 / zoom
+        NSColor.white.setStroke()
+        border.stroke()
+    }
+
+    /// Cuts the picture down to `rect` (in image points) and shifts the marks to match.
+    func applyCrop(_ rect: CGRect) {
+        let scale = capture.scale
+        let imageBounds = CGRect(x: 0, y: 0, width: capture.image.width, height: capture.image.height)
+        let pixelRect = CGRect(
+            x: rect.minX * scale,
+            y: rect.minY * scale,
+            width: rect.width * scale,
+            height: rect.height * scale
+        ).integral.intersection(imageBounds)
+
+        if pixelRect.width < 4 || pixelRect.height < 4 {
+            return
+        }
+        guard let cropped = capture.image.cropping(to: pixelRect) else { return }
+
+        commitText()
+        recordUndo()
+
+        // Shift by the whole pixels actually cut, so marks stay exactly in place.
+        let shift = CGSize(width: -pixelRect.minX / scale, height: -pixelRect.minY / scale)
+        for annotation in annotations {
+            annotation.move(by: shift)
+        }
+        selected = nil
+        setCapture(Capture(image: cropped, scale: scale))
+    }
+
+    /// Swaps in a different picture and resizes the canvas for it.
+    private func setCapture(_ newCapture: Capture) {
+        capture = newCapture
+        baseImage = NSImage(cgImage: newCapture.image, size: newCapture.pointSize)
+        pixelatedImage = nil
+        updateFrameSize()
+        onSizeChanged?()
+    }
+
+    /// Puts back a saved picture and its marks.
+    private func restore(_ snapshot: EditorSnapshot) {
+        annotations = snapshot.annotations
+        selected = nil
+        if snapshot.capture.image !== capture.image {
+            setCapture(snapshot.capture)
+        }
+        needsDisplay = true
+    }
+
+    private func currentSnapshot(copyingAnnotations: Bool) -> EditorSnapshot {
+        if copyingAnnotations {
+            return EditorSnapshot(capture: capture, annotations: annotations.map { $0.copy() })
+        }
+        return EditorSnapshot(capture: capture, annotations: annotations)
     }
 
     private func drawSelectionBox(around annotation: Annotation) {
@@ -315,25 +404,21 @@ final class CanvasView: NSView, NSTextFieldDelegate {
 
     /// Saves the annotations as they are now, so the next change can be undone.
     private func recordUndo() {
-        undoStack.append(annotations.map { $0.copy() })
+        undoStack.append(currentSnapshot(copyingAnnotations: true))
         redoStack.removeAll()
     }
 
     func undo() {
         commitText()
         guard let previous = undoStack.popLast() else { return }
-        redoStack.append(annotations)
-        annotations = previous
-        selected = nil
-        needsDisplay = true
+        redoStack.append(currentSnapshot(copyingAnnotations: false))
+        restore(previous)
     }
 
     func redo() {
         guard let next = redoStack.popLast() else { return }
-        undoStack.append(annotations)
-        annotations = next
-        selected = nil
-        needsDisplay = true
+        undoStack.append(currentSnapshot(copyingAnnotations: false))
+        restore(next)
     }
 
     func add(_ annotation: Annotation) {
@@ -405,6 +490,12 @@ final class CanvasView: NSView, NSTextFieldDelegate {
             return
         }
 
+        if state.tool == .crop {
+            cropStart = point
+            cropRect = nil
+            return
+        }
+
         let annotation = Annotation(tool: state.tool, color: state.color, lineWidth: state.lineWidth, start: point)
 
         switch state.tool {
@@ -454,6 +545,19 @@ final class CanvasView: NSView, NSTextFieldDelegate {
             return
         }
 
+        if state.tool == .crop {
+            guard let start = cropStart else { return }
+            let dragged = CGRect(
+                x: min(start.x, point.x),
+                y: min(start.y, point.y),
+                width: abs(start.x - point.x),
+                height: abs(start.y - point.y)
+            )
+            cropRect = dragged.intersection(CGRect(origin: .zero, size: imageSize))
+            needsDisplay = true
+            return
+        }
+
         guard let current = current else { return }
         if current.tool == .pen {
             current.points.append(point)
@@ -469,6 +573,19 @@ final class CanvasView: NSView, NSTextFieldDelegate {
     override func mouseUp(with event: NSEvent) {
         lastDragPoint = nil
         resizeAnchor = nil
+
+        if state.tool == .crop {
+            let chosen = cropRect
+            cropStart = nil
+            cropRect = nil
+            needsDisplay = true
+            if let chosen = chosen, chosen.width >= 4, chosen.height >= 4 {
+                applyCrop(chosen)
+                // Back to the arrow so the next drag does not crop again by accident.
+                state.tool = .arrow
+            }
+            return
+        }
 
         guard let finished = current else { return }
         current = nil

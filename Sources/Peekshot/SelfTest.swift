@@ -59,6 +59,17 @@ enum SelfTest {
             canvas.state.backdropIndex = 1
         }
 
+        // With `--crop`, cut down to the top-right part and check undo puts it back.
+        if CommandLine.arguments.contains("--crop") {
+            let before = canvas.imageSize
+            canvas.applyCrop(CGRect(x: size.width * 0.4, y: 0, width: size.width * 0.6, height: size.height * 0.55))
+            let cropped = canvas.imageSize
+            canvas.undo()
+            let restored = canvas.imageSize
+            canvas.redo()
+            NSLog("Peekshot selftest: crop \(before) -> \(cropped), undo -> \(restored), redo -> \(canvas.imageSize)")
+        }
+
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
             let folder = URL(fileURLWithPath: outputFolder)
 
@@ -172,5 +183,36 @@ enum SelfTest {
                 try? data.write(to: URL(fileURLWithPath: outputFolder).appendingPathComponent(name))
             }
         }
+    }
+
+    /// Counts rows and columns of pure black at each edge of an image.
+    static func blackEdges(of buffer: PixelBuffer) -> String {
+        func isBlackRow(_ y: Int) -> Bool {
+            var x = 0
+            while x < buffer.width {
+                let pixel = buffer.rgb(x: x, y: y)
+                if pixel.0 + pixel.1 + pixel.2 > 6 { return false }
+                x += 7
+            }
+            return true
+        }
+        func isBlackColumn(_ x: Int) -> Bool {
+            var y = 0
+            while y < buffer.height {
+                let pixel = buffer.rgb(x: x, y: y)
+                if pixel.0 + pixel.1 + pixel.2 > 6 { return false }
+                y += 7
+            }
+            return true
+        }
+        var top = 0
+        while top < buffer.height && isBlackRow(top) { top += 1 }
+        var bottom = 0
+        while bottom < buffer.height && isBlackRow(buffer.height - 1 - bottom) { bottom += 1 }
+        var left = 0
+        while left < buffer.width && isBlackColumn(left) { left += 1 }
+        var right = 0
+        while right < buffer.width && isBlackColumn(buffer.width - 1 - right) { right += 1 }
+        return "top \(top) bottom \(bottom) left \(left) right \(right)"
     }
 }

@@ -103,6 +103,9 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
 
         buildLayout()
         sizeWindowToFit()
+        canvas.onSizeChanged = { [weak self] in
+            self?.sizeWindowToFit()
+        }
 
         // Picking a backdrop in the toolbar changes the canvas and refits the window.
         state.$backdropIndex
@@ -139,7 +142,7 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
         scrollView.hasHorizontalScroller = true
         scrollView.autohidesScrollers = true
         scrollView.drawsBackground = true
-        scrollView.backgroundColor = NSColor.underPageBackgroundColor
+        scrollView.backgroundColor = NSColor.windowBackgroundColor
 
         let container = NSView()
         container.addSubview(toolbar)
@@ -161,9 +164,10 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
 
     /// Opens at 100% when the image fits the screen, otherwise shrinks to fit.
     private func sizeWindowToFit() {
-        let minimumWidth: CGFloat = 900
+        let minimumWidth: CGFloat = 990
         let minimumHeight: CGFloat = 240
-        let margin: CGFloat = 24
+        // No border around the picture: the window shows the screenshot and nothing else.
+        let margin: CGFloat = 0
 
         let visible = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
         let maxContentWidth = visible.width * 0.9

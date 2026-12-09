@@ -1,9 +1,9 @@
 #!/bin/bash
-# Builds Resources/AppIcon.icns. Pass the icon variant (a, b or c); default is b.
+# Builds Resources/AppIcon.icns. Pass the icon variant (a, b or c); default is 2.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VARIANT="${1:-b}"
+VARIANT="${1:-2}"
 WORK="$(mktemp -d)"
 SET="$WORK/AppIcon.iconset"
 mkdir -p "$SET" Resources

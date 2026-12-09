@@ -68,6 +68,7 @@ struct ToolbarView: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.regular)
+            .fixedSize()
             .help("Copy and close (⌘C)")
         }
         .padding(.horizontal, 10)

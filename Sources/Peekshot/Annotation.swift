@@ -1,13 +1,14 @@
 import AppKit
 
 enum Tool: String, CaseIterable, Identifiable {
-    case select, arrow, rectangle, ellipse, line, pen, highlight, text, blur, counter
+    case select, crop, arrow, rectangle, ellipse, line, pen, highlight, text, blur, counter
 
     var id: String { return rawValue }
 
     var symbolName: String {
         switch self {
         case .select: return "cursorarrow"
+        case .crop: return "crop"
         case .arrow: return "arrow.up.right"
         case .rectangle: return "rectangle"
         case .ellipse: return "circle"
@@ -23,6 +24,7 @@ enum Tool: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .select: return "Select, move, delete (V)"
+        case .crop: return "Crop (C)"
         case .arrow: return "Arrow (A)"
         case .rectangle: return "Rectangle (R)"
         case .ellipse: return "Ellipse (O)"
@@ -38,6 +40,7 @@ enum Tool: String, CaseIterable, Identifiable {
     var shortcut: String {
         switch self {
         case .select: return "v"
+        case .crop: return "c"
         case .arrow: return "a"
         case .rectangle: return "r"
         case .ellipse: return "o"
@@ -230,7 +233,7 @@ final class Annotation {
     /// Draws into the current (flipped) graphics context.
     func draw(pixelated: NSImage?, canvasSize: CGSize) {
         switch tool {
-        case .select:
+        case .select, .crop:
             break
         case .arrow:
             drawArrow()

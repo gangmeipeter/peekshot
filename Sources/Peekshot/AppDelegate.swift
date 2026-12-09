@@ -31,6 +31,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         openImageFromArguments()
+        dumpScreensFromArguments()
+    }
+
+    /// Developer check: `open Peekshot.app --args --dumpscreens folder` captures
+    /// every display, saves the PNGs and a report of their sizes, then quits.
+    private func dumpScreensFromArguments() {
+        let arguments = CommandLine.arguments
+        guard let index = arguments.firstIndex(of: "--dumpscreens"), index + 1 < arguments.count else {
+            return
+        }
+        let folder = URL(fileURLWithPath: arguments[index + 1])
+
+        Task { @MainActor in
+            var report = "permission \(ScreenCapturer.hasPermission())\n"
+            var number = 0
+            for screen in NSScreen.screens {
+                number += 1
+                report += "screen \(number): frame \(screen.frame) backing scale \(screen.backingScaleFactor)\n"
+                do {
+                    let capture = try await ScreenCapturer.capture(screen: screen)
+                    report += "  image \(capture.image.width)x\(capture.image.height) scale \(capture.scale)\n"
+                    if let buffer = PixelBuffer(image: capture.image) {
+                        report += "  black edges (px): \(SelfTest.blackEdges(of: buffer))\n"
+                    }
+                    let rep = NSBitmapImageRep(cgImage: capture.image)
+                    try rep.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("screen-\(number).png"))
+                } catch {
+                    report += "  failed: \(error)\n"
+                }
+            }
+            try? report.write(to: folder.appendingPathComponent("screens-report.txt"), atomically: true, encoding: .utf8)
+            NSApp.terminate(nil)
+        }
     }
 
     /// `Peekshot --open /path/to/image.png` opens an existing image in the editor.
